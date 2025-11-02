@@ -2,11 +2,12 @@
 
 import { useChat } from '@ai-sdk/react';
 import ChatInput from '@/components/chat-input';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export default function Chat() {
   const { error, status, sendMessage, messages, regenerate, stop } = useChat();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [isDarkMode, setIsDarkMode] = useState(false);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -15,6 +16,16 @@ export default function Chat() {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  // BUG: This useEffect doesn't actually apply the theme to the document
+  // It only updates the state but doesn't modify the DOM
+  useEffect(() => {
+    // This should apply 'dark' class to document.documentElement
+    // but it's intentionally broken for demo purposes
+    const theme = isDarkMode ? 'dark' : 'light';
+    // Missing: document.documentElement.classList.toggle('dark', isDarkMode);
+    console.log('Theme set to:', theme); // Only logs, doesn't apply
+  }, [isDarkMode]);
 
   const examplePrompts = [
     {
@@ -37,6 +48,35 @@ export default function Chat() {
 
   return (
     <div className="flex flex-col h-screen bg-background">
+      {/* Header with Theme Toggle */}
+      <div className="border-b bg-background">
+        <div className="w-full max-w-3xl px-4 py-3 mx-auto flex justify-between items-center">
+          <h2 className="text-lg font-semibold">Chat</h2>
+          <button
+            onClick={() => setIsDarkMode(!isDarkMode)}
+            className="px-4 py-2 text-sm font-medium rounded-lg border hover:bg-accent transition-colors flex items-center gap-2"
+            data-testid="theme-toggle-button"
+            aria-label="Toggle theme"
+          >
+            {isDarkMode ? (
+              <>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                Light
+              </>
+            ) : (
+              <>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+                Dark
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
       {/* Messages Container */}
       <div className="flex-1 overflow-y-auto">
         {messages.length === 0 ? (
