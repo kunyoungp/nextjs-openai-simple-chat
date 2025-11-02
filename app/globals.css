@@ -87,4 +87,24 @@
       transform: translateY(0);
     }
   }
+
+  /* Custom prose styling for markdown */
+  .prose {
+    color: inherit;
+    max-width: none;
+  }
+
+  .prose code {
+    font-family: 'Courier New', Courier, monospace;
+  }
+
+  .prose pre code {
+    background: transparent;
+    padding: 0;
+  }
+
+  .prose :where(code):not(:where([class~="not-prose"] *))::before,
+  .prose :where(code):not(:where([class~="not-prose"] *))::after {
+    content: none;
+  }
 }

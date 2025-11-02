@@ -2,11 +2,15 @@
 
 import { useChat } from '@ai-sdk/react';
 import ChatInput from '@/components/chat-input';
-import { useEffect, useRef } from 'react';
+import MessageActions from '@/components/message-actions';
+import MarkdownMessage from '@/components/markdown-message';
+import EditableMessage from '@/components/editable-message';
+import { useEffect, useRef, useState } from 'react';
 
 export default function Chat() {
-  const { error, status, sendMessage, messages, regenerate, stop } = useChat();
+  const { error, status, sendMessage, messages, regenerate, stop, setMessages } = useChat();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [feedbacks, setFeedbacks] = useState<Record<string, 'positive' | 'negative'>>({});
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -15,6 +19,28 @@ export default function Chat() {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  const handleFeedback = (messageId: string, feedback: 'positive' | 'negative') => {
+    setFeedbacks(prev => ({ ...prev, [messageId]: feedback }));
+    console.log(`Message ${messageId} feedback:`, feedback);
+  };
+
+  const handleEditMessage = (messageIndex: number, newContent: string) => {
+    // Remove all messages after the edited one
+    const updatedMessages = messages.slice(0, messageIndex);
+
+    // Update the edited message content
+    const editedMessage = { ...messages[messageIndex] };
+    if (editedMessage.parts[0]?.type === 'text') {
+      editedMessage.parts[0].text = newContent;
+    }
+
+    // Set the new messages array and resend
+    setMessages([...updatedMessages, editedMessage]);
+
+    // Resend the edited message
+    sendMessage({ text: newContent });
+  };
 
   const examplePrompts = [
     {
@@ -71,45 +97,60 @@ export default function Chat() {
         ) : (
           /* Messages */
           <div className="w-full max-w-3xl px-4 py-8 mx-auto">
-            {messages.map(m => (
-              <div
-                key={m.id}
-                className={`flex gap-4 mb-6 animate-fade-in ${
-                  m.role === 'user' ? 'justify-end' : 'justify-start'
-                }`}
-              >
-                {m.role === 'assistant' && (
-                  <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-                    <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                    </svg>
-                  </div>
-                )}
+            {messages.map((m, index) => {
+              const messageText = m.parts.find(p => p.type === 'text')?.text || '';
+              const isLastAssistantMessage = m.role === 'assistant' && index === messages.length - 1;
+
+              return (
                 <div
-                  className={`rounded-2xl px-4 py-3 max-w-[80%] ${
-                    m.role === 'user'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-muted'
+                  key={m.id}
+                  className={`flex gap-4 mb-8 animate-fade-in group ${
+                    m.role === 'user' ? 'justify-end' : 'justify-start'
                   }`}
                 >
-                  <div className="whitespace-pre-wrap break-words">
-                    {m.parts.map((part, i) => {
-                      if (part.type === 'text') {
-                        return <span key={i}>{part.text}</span>;
-                      }
-                      return null;
-                    })}
+                  {m.role === 'assistant' && (
+                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                      <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                      </svg>
+                    </div>
+                  )}
+                  <div className={`flex-1 max-w-[80%]`}>
+                    <div
+                      className={`rounded-2xl px-4 py-3 ${
+                        m.role === 'user'
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-muted'
+                      }`}
+                    >
+                      {m.role === 'assistant' ? (
+                        <MarkdownMessage content={messageText} />
+                      ) : (
+                        <EditableMessage
+                          content={messageText}
+                          onEdit={(newContent) => handleEditMessage(index, newContent)}
+                        />
+                      )}
+                    </div>
+                    {m.role === 'assistant' && (
+                      <MessageActions
+                        messageText={messageText}
+                        onRegenerate={isLastAssistantMessage ? regenerate : undefined}
+                        onFeedback={(feedback) => handleFeedback(m.id, feedback)}
+                        showRegenerate={isLastAssistantMessage && status === 'ready'}
+                      />
+                    )}
                   </div>
+                  {m.role === 'user' && (
+                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-teal-600 flex items-center justify-center">
+                      <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                      </svg>
+                    </div>
+                  )}
                 </div>
-                {m.role === 'user' && (
-                  <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-teal-600 flex items-center justify-center">
-                    <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
-                  </div>
-                )}
-              </div>
-            ))}
+              );
+            })}
 
             {(status === 'submitted' || status === 'streaming') && (
               <div className="flex gap-4 mb-6">
