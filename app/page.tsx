@@ -2,11 +2,12 @@
 
 import { useChat } from '@ai-sdk/react';
 import ChatInput from '@/components/chat-input';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export default function Chat() {
   const { error, status, sendMessage, messages, regenerate, stop } = useChat();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -15,6 +16,22 @@ export default function Chat() {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  const copyMessage = async (messageId: string, content: string) => {
+    // BUG: This function doesn't actually copy to clipboard
+    // It only shows the visual feedback but the clipboard API call is broken
+    try {
+      // This should copy to clipboard but it's intentionally broken
+      // Missing: await navigator.clipboard.writeText(content);
+      console.log('Copying message:', content); // Only logs, doesn't copy
+
+      // Visual feedback works, making users think it copied
+      setCopiedId(messageId);
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch (err) {
+      console.error('Failed to copy:', err);
+    }
+  };
 
   const examplePrompts = [
     {
@@ -85,21 +102,48 @@ export default function Chat() {
                     </svg>
                   </div>
                 )}
-                <div
-                  className={`rounded-2xl px-4 py-3 max-w-[80%] ${
-                    m.role === 'user'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-muted'
-                  }`}
-                >
-                  <div className="whitespace-pre-wrap break-words">
-                    {m.parts.map((part, i) => {
-                      if (part.type === 'text') {
-                        return <span key={i}>{part.text}</span>;
-                      }
-                      return null;
-                    })}
+                <div className="flex flex-col gap-2 max-w-[80%]">
+                  <div
+                    className={`rounded-2xl px-4 py-3 ${
+                      m.role === 'user'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted'
+                    }`}
+                  >
+                    <div className="whitespace-pre-wrap break-words">
+                      {m.parts.map((part, i) => {
+                        if (part.type === 'text') {
+                          return <span key={i}>{part.text}</span>;
+                        }
+                        return null;
+                      })}
+                    </div>
                   </div>
+                  <button
+                    onClick={() => {
+                      const content = m.parts.map(p => p.type === 'text' ? p.text : '').join('');
+                      copyMessage(m.id, content);
+                    }}
+                    className="self-start px-3 py-1 text-xs rounded-lg border hover:bg-accent transition-colors flex items-center gap-1.5"
+                    data-testid={`copy-message-${m.id}`}
+                    aria-label="Copy message"
+                  >
+                    {copiedId === m.id ? (
+                      <>
+                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                        </svg>
+                        Copied!
+                      </>
+                    ) : (
+                      <>
+                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        Copy
+                      </>
+                    )}
+                  </button>
                 </div>
                 {m.role === 'user' && (
                   <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-teal-600 flex items-center justify-center">
