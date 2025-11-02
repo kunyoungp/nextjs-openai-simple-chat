@@ -27,9 +27,17 @@ export default function ChatInput({
   };
 
   const isStreaming = status === 'streaming' || status === 'submitted';
+  const charCount = text.length;
+  const estimatedTokens = Math.ceil(charCount / 4); // Rough estimation
 
   return (
     <form onSubmit={handleSubmit} className="relative">
+      {/* Character Counter */}
+      {text.length > 0 && (
+        <div className="mb-2 text-xs text-muted-foreground text-right">
+          {charCount} characters · ~{estimatedTokens} tokens
+        </div>
+      )}
       <div className="relative flex items-end gap-2 p-3 border rounded-2xl bg-background shadow-lg focus-within:ring-2 focus-within:ring-primary/20">
         <textarea
           ref={textareaRef}

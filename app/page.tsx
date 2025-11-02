@@ -2,11 +2,27 @@
 
 import { useChat } from '@ai-sdk/react';
 import ChatInput from '@/components/chat-input';
-import { useEffect, useRef } from 'react';
+import SettingsPanel from '@/components/settings-panel';
+import { useEffect, useRef, useState } from 'react';
 
 export default function Chat() {
+  const [selectedModel, setSelectedModel] = useState('gpt-4o');
+  const [systemPrompt, setSystemPrompt] = useState('You are a helpful assistant.');
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
   const { error, status, sendMessage, messages, regenerate, stop } = useChat();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Wrap sendMessage to include model and system prompt
+  const handleSendMessage = (text: string) => {
+    sendMessage({
+      text,
+      metadata: {
+        model: selectedModel,
+        systemPrompt: systemPrompt,
+      },
+    });
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -15,6 +31,47 @@ export default function Chat() {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  const handleExportConversation = (format: 'json' | 'markdown' | 'txt') => {
+    let content = '';
+    let filename = '';
+    let mimeType = '';
+
+    if (format === 'json') {
+      content = JSON.stringify(messages, null, 2);
+      filename = `chat-export-${Date.now()}.json`;
+      mimeType = 'application/json';
+    } else if (format === 'markdown') {
+      content = messages.map(m => {
+        const text = m.parts.find(p => p.type === 'text')?.text || '';
+        return `### ${m.role === 'user' ? 'User' : 'Assistant'}\n\n${text}\n\n---\n`;
+      }).join('\n');
+      filename = `chat-export-${Date.now()}.md`;
+      mimeType = 'text/markdown';
+    } else {
+      content = messages.map(m => {
+        const text = m.parts.find(p => p.type === 'text')?.text || '';
+        return `${m.role.toUpperCase()}: ${text}\n\n`;
+      }).join('');
+      filename = `chat-export-${Date.now()}.txt`;
+      mimeType = 'text/plain';
+    }
+
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleClearAllConversations = () => {
+    localStorage.clear();
+    window.location.reload();
+  };
 
   const examplePrompts = [
     {
@@ -37,6 +94,34 @@ export default function Chat() {
 
   return (
     <div className="flex flex-col h-screen bg-background">
+      {/* Header with Settings Button */}
+      <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3 bg-background/80 backdrop-blur-sm border-b border-border">
+        <h1 className="text-lg font-semibold">AI Chat</h1>
+        <button
+          onClick={() => setIsSettingsOpen(true)}
+          className="p-2 rounded-lg hover:bg-accent transition-colors"
+          aria-label="Open settings"
+          title="Settings"
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+
+      {/* Settings Panel */}
+      <SettingsPanel
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        selectedModel={selectedModel}
+        onModelChange={setSelectedModel}
+        systemPrompt={systemPrompt}
+        onSystemPromptChange={setSystemPrompt}
+        onExportConversation={handleExportConversation}
+        onClearAllConversations={handleClearAllConversations}
+      />
+
       {/* Messages Container */}
       <div className="flex-1 overflow-y-auto">
         {messages.length === 0 ? (
@@ -57,7 +142,7 @@ export default function Chat() {
               {examplePrompts.map((example, index) => (
                 <button
                   key={index}
-                  onClick={() => sendMessage({ text: example.prompt })}
+                  onClick={() => handleSendMessage(example.prompt)}
                   className="p-4 text-left transition-all border rounded-lg bg-card hover:bg-accent hover:shadow-md group"
                 >
                   <div className="mb-1 text-sm font-semibold">{example.title}</div>
@@ -156,7 +241,7 @@ export default function Chat() {
       {/* Chat Input */}
       <div className="border-t bg-background">
         <div className="w-full max-w-3xl px-4 py-4 mx-auto">
-          <ChatInput status={status} onSubmit={text => sendMessage({ text })} stop={stop} />
+          <ChatInput status={status} onSubmit={handleSendMessage} stop={stop} />
         </div>
       </div>
     </div>

@@ -9,13 +9,19 @@ import {
 export const maxDuration = 30;
 
 export async function POST(req: Request) {
-  const { messages }: { messages: UIMessage[] } = await req.json();
+  const { messages, metadata }: {
+    messages: UIMessage[];
+    metadata?: { model?: string; systemPrompt?: string };
+  } = await req.json();
 
   const prompt = convertToModelMessages(messages);
+  const modelName = metadata?.model || 'gpt-4o';
+  const systemPrompt = metadata?.systemPrompt;
 
   const result = streamText({
-    model: openai('gpt-4o'),
+    model: openai(modelName),
     prompt,
+    system: systemPrompt,
     abortSignal: req.signal,
   });
 
