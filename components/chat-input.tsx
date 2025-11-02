@@ -28,6 +28,10 @@ export default function ChatInput({
 
   const isStreaming = status === 'streaming' || status === 'submitted';
 
+  const charCount = text.length;
+  const isNearLimit = charCount > 4000;
+  const isAtLimit = charCount >= 5000;
+
   return (
     <form onSubmit={handleSubmit} className="relative">
       <div className="relative flex items-end gap-2 p-3 border rounded-2xl bg-background shadow-lg focus-within:ring-2 focus-within:ring-primary/20">
@@ -45,6 +49,7 @@ export default function ChatInput({
             }
           }}
           rows={1}
+          maxLength={5000}
         />
 
         {isStreaming && stop ? (
@@ -71,6 +76,22 @@ export default function ChatInput({
           </button>
         )}
       </div>
+
+      {/* Character Counter */}
+      {text.length > 0 && (
+        <div className="flex justify-end mt-1 px-2">
+          <span
+            className={`text-xs transition-colors ${
+              isAtLimit ? 'text-destructive font-semibold' :
+              isNearLimit ? 'text-yellow-600 dark:text-yellow-500' :
+              'text-muted-foreground'
+            }`}
+            data-testid="character-counter"
+          >
+            {charCount.toLocaleString()} / 5,000 characters
+          </span>
+        </div>
+      )}
     </form>
   );
 }
