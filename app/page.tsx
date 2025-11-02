@@ -16,6 +16,52 @@ export default function Chat() {
     scrollToBottom();
   }, [messages]);
 
+  const exportAsJSON = () => {
+    const exportData = {
+      exportDate: new Date().toISOString(),
+      messageCount: messages.length,
+      messages: messages.map(m => ({
+        id: m.id,
+        role: m.role,
+        content: m.parts.map(p => p.type === 'text' ? p.text : '').join(''),
+        timestamp: m.createdAt || new Date().toISOString()
+      }))
+    };
+
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `chat-export-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const exportAsText = () => {
+    let textContent = `Chat Export - ${new Date().toLocaleString()}\n`;
+    textContent += `Total Messages: ${messages.length}\n`;
+    textContent += '='.repeat(50) + '\n\n';
+
+    messages.forEach((m, index) => {
+      const content = m.parts.map(p => p.type === 'text' ? p.text : '').join('');
+      textContent += `[${index + 1}] ${m.role.toUpperCase()}\n`;
+      textContent += `${content}\n\n`;
+      textContent += '-'.repeat(50) + '\n\n';
+    });
+
+    const blob = new Blob([textContent], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `chat-export-${new Date().toISOString().split('T')[0]}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   const examplePrompts = [
     {
       title: "Explain a concept",
@@ -37,6 +83,39 @@ export default function Chat() {
 
   return (
     <div className="flex flex-col h-screen bg-background">
+      {/* Header with Export Options */}
+      {messages.length > 0 && (
+        <div className="border-b bg-background">
+          <div className="w-full max-w-3xl px-4 py-3 mx-auto flex justify-between items-center">
+            <h2 className="text-lg font-semibold">Chat</h2>
+            <div className="flex gap-2">
+              <button
+                onClick={exportAsJSON}
+                className="px-4 py-2 text-sm font-medium rounded-lg border hover:bg-accent transition-colors"
+                data-testid="export-json-button"
+                aria-label="Export as JSON"
+              >
+                <svg className="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                Export JSON
+              </button>
+              <button
+                onClick={exportAsText}
+                className="px-4 py-2 text-sm font-medium rounded-lg border hover:bg-accent transition-colors"
+                data-testid="export-text-button"
+                aria-label="Export as Text"
+              >
+                <svg className="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                Export TXT
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Messages Container */}
       <div className="flex-1 overflow-y-auto">
         {messages.length === 0 ? (
