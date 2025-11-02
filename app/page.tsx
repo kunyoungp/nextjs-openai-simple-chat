@@ -5,7 +5,7 @@ import ChatInput from '@/components/chat-input';
 import { useEffect, useRef } from 'react';
 
 export default function Chat() {
-  const { error, status, sendMessage, messages, regenerate, stop } = useChat();
+  const { error, status, sendMessage, messages, regenerate, stop, setMessages } = useChat();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -37,6 +37,22 @@ export default function Chat() {
 
   return (
     <div className="flex flex-col h-screen bg-background">
+      {/* Header with Clear Button */}
+      {messages.length > 0 && (
+        <div className="border-b bg-background">
+          <div className="w-full max-w-3xl px-4 py-3 mx-auto flex justify-between items-center">
+            <h2 className="text-lg font-semibold">Chat</h2>
+            <button
+              onClick={() => setMessages([])}
+              className="px-4 py-2 text-sm font-medium rounded-lg bg-destructive text-destructive-foreground hover:bg-destructive/90 transition-colors"
+              data-testid="clear-chat-button"
+            >
+              Clear Chat
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Messages Container */}
       <div className="flex-1 overflow-y-auto">
         {messages.length === 0 ? (
