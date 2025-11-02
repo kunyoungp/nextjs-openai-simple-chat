@@ -1,37 +1,55 @@
-# AI SDK, Next.js, and OpenAI Chat Example
+# Next.js OpenAI Chatbot
 
-This example shows how to use the [AI SDK](https://ai-sdk.dev/docs) with [Next.js](https://nextjs.org/) and [OpenAI](https://openai.com) to create a ChatGPT-like AI-powered streaming chat bot.
+A modern, ChatGPT-style chat interface built with [Next.js](https://nextjs.org/), [AI SDK](https://ai-sdk.dev/docs), and [OpenAI](https://openai.com).
 
-## Deploy your own
+## Features
 
-Deploy the example using [Vercel](https://vercel.com?utm_source=github&utm_medium=readme&utm_campaign=ai-sdk-example):
+- Modern ChatGPT-style UI with welcome screen and example prompts
+- Streaming AI responses with real-time updates
+- Auto-expanding textarea input
+- Message bubbles with avatar icons
+- Smooth animations and transitions
+- Full-screen responsive layout
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fai%2Ftree%2Fmain%2Fexamples%2Fnext-openai&env=OPENAI_API_KEY&project-name=ai-sdk-next-openai&repository-name=ai-sdk-next-openai)
+## Running Locally
 
-## How to use
+To run this project locally, follow these steps:
 
-Execute [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app) with [npm](https://docs.npmjs.com/cli/init), [Yarn](https://yarnpkg.com/lang/en/docs/cli/create/), or [pnpm](https://pnpm.io) to bootstrap the example:
+1. **Clone the repository**
+   ```bash
+   git clone <your-repo-url>
+   cd nextjs-openai-chatbot
+   ```
 
-```bash
-npx create-next-app --example https://github.com/vercel/ai/tree/main/examples/next-openai next-openai-app
-```
+2. **Install dependencies**
+   ```bash
+   npm install
+   ```
 
-```bash
-yarn create next-app --example https://github.com/vercel/ai/tree/main/examples/next-openai next-openai-app
-```
+3. **Set up environment variables**
+   - Copy `.env.local.example` to `.env.local`
+     ```bash
+     cp .env.local.example .env.local
+     ```
+   - Get your OpenAI API key from [OpenAI's dashboard](https://platform.openai.com/account/api-keys)
+   - Add your API key to `.env.local`:
+     ```
+     OPENAI_API_KEY=your-openai-api-key-here
+     ```
 
-```bash
-pnpm create next-app --example https://github.com/vercel/ai/tree/main/examples/next-openai next-openai-app
-```
+4. **Run the development server**
+   ```bash
+   npm run dev
+   ```
 
-To run the example locally you need to:
+5. **Open your browser**
+   - Navigate to [http://localhost:3000](http://localhost:3000)
 
-1. Sign up at [OpenAI's Developer Platform](https://platform.openai.com/signup).
-2. Go to [OpenAI's dashboard](https://platform.openai.com/account/api-keys) and create an API KEY.
-3. If you choose to use external files for attachments, then create a [Vercel Blob Store](https://vercel.com/docs/storage/vercel-blob).
-4. Set the required environment variable as the token value as shown [the example env file](./.env.local.example) but in a new file called `.env.local`
-5. `pnpm install` to install the required dependencies.
-6. `pnpm dev` to launch the development server.
+## Deploy to Vercel
+
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com).
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/kunyoungp/nextjs-openai-simple-chat&env=OPENAI_API_KEY)
 
 ## Learn More
 
