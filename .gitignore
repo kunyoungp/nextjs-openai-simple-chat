@@ -37,3 +37,6 @@ next-env.d.ts
 # persistence
 .chats
 .streams
+
+.env
+.env.local
