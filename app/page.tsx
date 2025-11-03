@@ -2,10 +2,24 @@
 
 import { useChat } from '@ai-sdk/react';
 import ChatInput from '@/components/chat-input';
-import { useEffect, useRef } from 'react';
+import ChatSidebar from '@/components/chat-sidebar';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import {
+  getAllConversations,
+  saveConversation,
+  deleteConversation,
+  getConversation,
+  generateConversationId,
+  generateTitleFromMessage,
+  type ChatConversation,
+} from '@/lib/chat-storage';
 
 export default function Chat() {
-  const { error, status, sendMessage, messages, regenerate, stop } = useChat();
+  const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
+  const [conversations, setConversations] = useState<ChatConversation[]>([]);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  const { error, status, sendMessage, messages, regenerate, stop, setMessages } = useChat();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -15,6 +29,78 @@ export default function Chat() {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  // Load conversations on mount
+  useEffect(() => {
+    const loadedConversations = getAllConversations();
+    setConversations(loadedConversations);
+  }, []);
+
+  // Save current conversation when messages change
+  useEffect(() => {
+    if (messages.length === 0) return;
+
+    const saveCurrentConversation = () => {
+      let conversationId = currentConversationId;
+
+      // Create new conversation if none exists
+      if (!conversationId) {
+        conversationId = generateConversationId();
+        setCurrentConversationId(conversationId);
+      }
+
+      // Generate title from first user message if this is a new conversation
+      const existingConv = conversations.find(c => c.id === conversationId);
+      const title = existingConv?.title || (() => {
+        const firstUserMessage = messages.find(m => m.role === 'user');
+        if (firstUserMessage && firstUserMessage.parts[0]?.type === 'text') {
+          return generateTitleFromMessage(firstUserMessage.parts[0].text);
+        }
+        return 'New Chat';
+      })();
+
+      const conversation: ChatConversation = {
+        id: conversationId,
+        title,
+        messages,
+        createdAt: existingConv?.createdAt || Date.now(),
+        updatedAt: Date.now(),
+      };
+
+      saveConversation(conversation);
+
+      // Reload conversations to update the list
+      setConversations(getAllConversations());
+    };
+
+    saveCurrentConversation();
+  }, [messages, currentConversationId, conversations]);
+
+  // Handlers for sidebar actions
+  const handleNewChat = useCallback(() => {
+    setCurrentConversationId(null);
+    setMessages([]);
+    setIsSidebarOpen(false);
+  }, [setMessages]);
+
+  const handleSelectConversation = useCallback((id: string) => {
+    const conversation = getConversation(id);
+    if (conversation) {
+      setCurrentConversationId(id);
+      setMessages(conversation.messages);
+      setIsSidebarOpen(false);
+    }
+  }, [setMessages]);
+
+  const handleDeleteConversation = useCallback((id: string) => {
+    deleteConversation(id);
+    setConversations(getAllConversations());
+
+    // If we deleted the current conversation, start a new one
+    if (id === currentConversationId) {
+      handleNewChat();
+    }
+  }, [currentConversationId, handleNewChat]);
 
   const examplePrompts = [
     {
@@ -36,7 +122,20 @@ export default function Chat() {
   ];
 
   return (
-    <div className="flex flex-col h-screen bg-background">
+    <div className="flex h-screen bg-background">
+      {/* Sidebar */}
+      <ChatSidebar
+        conversations={conversations}
+        currentConversationId={currentConversationId}
+        onSelectConversation={handleSelectConversation}
+        onNewChat={handleNewChat}
+        onDeleteConversation={handleDeleteConversation}
+        isOpen={isSidebarOpen}
+        onToggle={() => setIsSidebarOpen(!isSidebarOpen)}
+      />
+
+      {/* Main Chat Area */}
+      <div className="flex flex-col flex-1 h-screen bg-background">
       {/* Messages Container */}
       <div className="flex-1 overflow-y-auto">
         {messages.length === 0 ? (
@@ -158,6 +257,7 @@ export default function Chat() {
         <div className="w-full max-w-3xl px-4 py-4 mx-auto">
           <ChatInput status={status} onSubmit={text => sendMessage({ text })} stop={stop} />
         </div>
+      </div>
       </div>
     </div>
   );
