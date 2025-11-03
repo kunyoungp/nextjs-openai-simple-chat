@@ -2,11 +2,13 @@
 
 import { useChat } from '@ai-sdk/react';
 import ChatInput from '@/components/chat-input';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export default function Chat() {
   const { error, status, sendMessage, messages, regenerate, stop } = useChat();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [showRelativeTime, setShowRelativeTime] = useState(true);
+  const [messageTimestamps] = useState<Record<string, number>>({});
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -15,6 +17,34 @@ export default function Chat() {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  // BUG: This function has incorrect time calculation with wrong offset
+  const getMessageTimestamp = (messageId: string) => {
+    // Simulate message creation time - intentionally add wrong offset (2 hours instead of 0)
+    const baseTime = messageTimestamps[messageId] || Date.now() - (2 * 60 * 60 * 1000);
+    return baseTime;
+  };
+
+  const formatTimestamp = (timestamp: number) => {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffMs = now.getTime() - timestamp;
+    const diffMins = Math.floor(diffMs / 60000);
+
+    // BUG: The toggle state is read but not actually used in rendering
+    // Always shows relative time regardless of toggle state
+    if (diffMins < 1) {
+      return 'Just now';
+    } else if (diffMins < 60) {
+      return `${diffMins} minute${diffMins !== 1 ? 's' : ''} ago`;
+    } else if (diffMins < 1440) {
+      const hours = Math.floor(diffMins / 60);
+      return `${hours} hour${hours !== 1 ? 's' : ''} ago`;
+    } else {
+      const days = Math.floor(diffMins / 1440);
+      return `${days} day${days !== 1 ? 's' : ''} ago`;
+    }
+  };
 
   const examplePrompts = [
     {
@@ -37,6 +67,21 @@ export default function Chat() {
 
   return (
     <div className="flex flex-col h-screen bg-background">
+      {/* Header with Timestamp Toggle */}
+      <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3 bg-background/80 backdrop-blur-sm border-b border-border">
+        <h1 className="text-lg font-semibold">AI Chat</h1>
+        <button
+          onClick={() => setShowRelativeTime(!showRelativeTime)}
+          className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg hover:bg-accent transition-colors"
+          title={`Switch to ${showRelativeTime ? 'absolute' : 'relative'} time`}
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>{showRelativeTime ? 'Relative' : 'Absolute'} Time</span>
+        </button>
+      </div>
+
       {/* Messages Container */}
       <div className="flex-1 overflow-y-auto">
         {messages.length === 0 ? (
@@ -85,20 +130,26 @@ export default function Chat() {
                     </svg>
                   </div>
                 )}
-                <div
-                  className={`rounded-2xl px-4 py-3 max-w-[80%] ${
-                    m.role === 'user'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-muted'
-                  }`}
-                >
-                  <div className="whitespace-pre-wrap break-words">
-                    {m.parts.map((part, i) => {
-                      if (part.type === 'text') {
-                        return <span key={i}>{part.text}</span>;
-                      }
-                      return null;
-                    })}
+                <div className="flex flex-col max-w-[80%]">
+                  <div
+                    className={`rounded-2xl px-4 py-3 ${
+                      m.role === 'user'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted'
+                    }`}
+                  >
+                    <div className="whitespace-pre-wrap break-words">
+                      {m.parts.map((part, i) => {
+                        if (part.type === 'text') {
+                          return <span key={i}>{part.text}</span>;
+                        }
+                        return null;
+                      })}
+                    </div>
+                  </div>
+                  {/* Timestamp - appears but shows wrong time due to buggy calculation */}
+                  <div className={`text-xs text-muted-foreground mt-1 ${m.role === 'user' ? 'text-right' : 'text-left'} px-1`}>
+                    {formatTimestamp(getMessageTimestamp(m.id))}
                   </div>
                 </div>
                 {m.role === 'user' && (
