@@ -2,11 +2,12 @@
 
 import { useChat } from '@ai-sdk/react';
 import ChatInput from '@/components/chat-input';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export default function Chat() {
   const { error, status, sendMessage, messages, regenerate, stop } = useChat();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [messageReactions, setMessageReactions] = useState<Record<string, string>>({});
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -74,40 +75,64 @@ export default function Chat() {
             {messages.map(m => (
               <div
                 key={m.id}
-                className={`flex gap-4 mb-6 animate-fade-in ${
-                  m.role === 'user' ? 'justify-end' : 'justify-start'
+                className={`mb-6 animate-fade-in ${
+                  m.role === 'user' ? 'flex justify-end' : ''
                 }`}
               >
-                {m.role === 'assistant' && (
-                  <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-                    <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                    </svg>
+                <div className={`flex gap-4 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                  {m.role === 'assistant' && (
+                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                      <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                      </svg>
+                    </div>
+                  )}
+                  <div className="flex flex-col">
+                    <div
+                      className={`rounded-2xl px-4 py-3 max-w-[80%] ${
+                        m.role === 'user'
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-muted'
+                      }`}
+                    >
+                      <div className="whitespace-pre-wrap break-words">
+                        {m.parts.map((part, i) => {
+                          if (part.type === 'text') {
+                            return <span key={i}>{part.text}</span>;
+                          }
+                          return null;
+                        })}
+                      </div>
+                    </div>
+                    {/* Reaction buttons for assistant messages */}
+                    {m.role === 'assistant' && (
+                      <div className="flex gap-1 mt-2 ml-1">
+                        {['👍', '👎', '❤️', '😂'].map((emoji) => (
+                          <button
+                            key={emoji}
+                            className={`px-2 py-1 text-sm rounded-lg transition-all hover:bg-accent border ${
+                              messageReactions[m.id] === emoji
+                                ? 'bg-accent border-primary'
+                                : 'bg-background border-border'
+                            }`}
+                            title={`React with ${emoji}`}
+                            // BUG: onClick handler is intentionally not implemented
+                            // The button renders but clicking it does nothing
+                          >
+                            {emoji}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                )}
-                <div
-                  className={`rounded-2xl px-4 py-3 max-w-[80%] ${
-                    m.role === 'user'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-muted'
-                  }`}
-                >
-                  <div className="whitespace-pre-wrap break-words">
-                    {m.parts.map((part, i) => {
-                      if (part.type === 'text') {
-                        return <span key={i}>{part.text}</span>;
-                      }
-                      return null;
-                    })}
-                  </div>
+                  {m.role === 'user' && (
+                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-teal-600 flex items-center justify-center">
+                      <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                      </svg>
+                    </div>
+                  )}
                 </div>
-                {m.role === 'user' && (
-                  <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-teal-600 flex items-center justify-center">
-                    <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
-                  </div>
-                )}
               </div>
             ))}
 
