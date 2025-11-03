@@ -1,4 +1,4 @@
-# Next.js OpenAI Chatbot
+# Next.js Chatbot
 
 A modern, ChatGPT-style chat interface built with [Next.js](https://nextjs.org/), [AI SDK](https://ai-sdk.dev/docs), and [OpenAI](https://openai.com).
 
@@ -44,12 +44,6 @@ To run this project locally, follow these steps:
 
 5. **Open your browser**
    - Navigate to [http://localhost:3000](http://localhost:3000)
-
-## Deploy to Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com).
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/kunyoungp/nextjs-openai-simple-chat&env=OPENAI_API_KEY)
 
 ## Learn More
 
